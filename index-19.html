@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./pwa-v19.webmanifest" />
+  <link rel="icon" type="image/png" href="./pickle-1797788132670.png" />
+  <link rel="apple-touch-icon" href="./pickle-1797788132670.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>EMS01 ERG Trainer v19</title>
+  <style>
+    :root {
+      --bg: #0b1120; --card: #131c31; --card-2: #1b2742; --line: #283655;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --accent-2: #22c55e;
+      --warn: #f59e0b; --danger: #ef4444; --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      line-height: 1.4;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px; }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .dot { width: 8px; height: 8px; border-radius: 99px; background: #475569; }
+    .dot.ok { background: var(--accent-2); box-shadow: 0 0 8px rgba(34,197,94,.7); }
+    .dot.busy { background: var(--warn); }
+
+    button {
+      font: inherit; font-weight: 700; border: 0; border-radius: 12px; cursor: pointer;
+      min-height: 44px; padding: 0 14px; color: var(--text); background: var(--card-2);
+      transition: transform .08s ease, opacity .15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #062133; }
+    .btn-green { background: var(--accent-2); color: #052e16; }
+    .btn-danger { background: #3b1d24; color: #fecaca; border: 1px solid #7f1d1d; }
+    .btn-outline { background: transparent; border: 1px solid var(--line); color: var(--text); }
+    .btn-active { background: #065f46; color: #ecfdf5; border: 1px solid #10b981; }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 15px; }
+    .card-title { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--muted); gap: 8px; }
+
+    .layout { display: flex; flex-direction: column; gap: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .metric.hr .value { color: #fb7185; }
+    .hr-btn { min-height: 30px; padding: 0 10px; font-size: 12px; border-radius: 99px; }
+    .metric { background: var(--card-2); border-radius: 14px; padding: 12px 10px; text-align: center; }
+    .metric .label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .metric .value { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; margin-top: 2px; }
+    .metric .unit { font-size: 12px; color: var(--muted); margin-left: 2px; font-weight: 600; }
+    .metric.power .value { color: var(--accent); }
+    .metric.grade .value { color: var(--warn); }
+
+    canvas#chart {
+      width: 100%; height: 118px; display: block;
+      background: #0a1224; border: 1px solid var(--line); border-radius: 12px; margin-top: 10px;
+    }
+
+    .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .mode-tabs button { font-size: 13px; padding: 0 6px; }
+    .erg-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .erg-big { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-2); line-height: 1.05; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+    .preset-row button { flex: 1; min-width: 58px; min-height: 40px; font-size: 13px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent-2); height: 28px; }
+
+    textarea {
+      width: 100%; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px;
+      color: var(--text); padding: 10px 12px; font: 14px ui-monospace, SFMono-Regular, Menlo, monospace;
+      min-height: 108px; resize: vertical;
+    }
+    .wo-status { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0; }
+    .wo-box { background: var(--card-2); border-radius: 12px; padding: 10px; text-align: center; }
+    .wo-box .k { font-size: 11px; color: var(--muted); }
+    .wo-box .v { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .progress { height: 8px; background: var(--card-2); border-radius: 99px; overflow: hidden; }
+    .progress > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .3s linear; }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row > * { flex: 1; }
+    .row > .shrink { flex: 0 0 auto; }
+
+    .banner {
+      background: #2b2110; border: 1px solid #92400e; color: #fde68a;
+      border-radius: 12px; padding: 10px 12px; font-size: 13px; display: none;
+    }
+    .banner.show { display: block; }
+    .hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+    .subinfo { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .subinfo strong { color: var(--text); }
+
+    .wo-ftp { display:flex; align-items:center; gap:8px; background:var(--card-2); border-radius:12px; padding:8px 10px; margin-bottom:8px; font-size:13px; }
+    .wo-ftp input { width:76px; text-align:center; font: 700 16px inherit; background:#0a1224; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 4px; }
+    .wo-ftp button { min-height:34px; padding:0 12px; }
+    .wo-chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:8px; }
+    .wo-chips button { flex:0 0 auto; min-height:34px; padding:0 12px; font-size:12px; border-radius:99px; background:var(--card-2); color:var(--muted); }
+    .wo-chips button.on { background:#065f46; color:#ecfdf5; border:1px solid #10b981; }
+    .wo-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; max-height:340px; overflow-y:auto; padding:2px; }
+    @media (min-width:560px) { .wo-grid { grid-template-columns:1fr 1fr 1fr; } }
+    .wo-card { background:var(--card-2); border:1px solid transparent; border-radius:14px; padding:9px; text-align:left; min-height:0; font-weight:700; }
+    .wo-card.on { border-color:#38bdf8; box-shadow:0 0 0 2px rgba(56,189,248,.35); }
+    .wo-card .nm { font-size:13px; font-weight:800; margin-top:7px; line-height:1.25; }
+    .wo-card .mt { font-size:11px; color:var(--muted); font-weight:600; margin-top:3px; }
+    .wo-graph { display:flex; align-items:flex-end; gap:1px; height:44px; }
+    .wo-graph span { flex:1 1 0; border-radius:2px 2px 0 0; min-width:2px; }
+    .wo-detail { background:var(--card-2); border-radius:12px; padding:10px; margin-top:8px; font-size:12px; color:var(--muted); line-height:1.5; }
+    .wo-detail strong { color:var(--text); }
+    .wo-custom { margin-top:10px; font-size:13px; }
+    .wo-custom summary { cursor:pointer; color:var(--muted); font-weight:700; padding:6px 0; }
+
+    /* Workout calendar */
+    .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .cal-head button { min-height: 40px; padding: 0 12px; }
+    .cal-title { font-size: 20px; font-weight: 800; margin: 0 auto 0 4px; }
+    .cal-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .cal-sum > div { background: var(--card-2); border-radius: 14px; padding: 10px 12px; }
+    .cal-sum .k { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .cal-sum .v { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .cal-week .sun { color: #f87171; }
+    .cal-week .sat { color: #7dd3fc; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-cell { background: #0f1729; border: 1px solid #1e293b; border-radius: 12px; padding: 5px 4px; min-height: 64px; display: flex; flex-direction: column; gap: 2px; text-align: left; font-weight: 600; }
+    .cal-cell.has { background: var(--card-2); border-color: var(--line); }
+    .cal-cell.sel { border: 2px solid var(--accent); }
+    .cal-cell.empty { visibility: hidden; }
+    .cal-day { font-size: 12px; font-weight: 800; color: var(--muted); }
+    .cal-cell.has .cal-day { color: var(--text); }
+    .cal-cell.today .cal-day { color: var(--warn); }
+    .cal-badge { font-size: 10px; font-weight: 700; border-radius: 6px; padding: 1px 3px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cal-badge.erg { color: var(--accent); background: rgba(56,189,248,.12); }
+    .cal-badge.workout { color: var(--accent-2); background: rgba(34,197,94,.12); }
+    .cal-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 10px; }
+    .cal-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+    .cal-detail { margin-top: 12px; background: var(--card-2); border-radius: 14px; padding: 12px; }
+    .cal-detail h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+    .cal-detail h3 span { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .cal-entry { display: flex; align-items: center; gap: 8px; background: #111b30; border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; margin-top: 6px; }
+    .cal-entry .bar { width: 5px; align-self: stretch; border-radius: 3px; }
+    .cal-entry .info { flex: 1; min-width: 0; }
+    .cal-entry .nm { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cal-entry .mt { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .cal-entry button { min-height: 32px; padding: 0 10px; font-size: 11px; }
+    .cal-empty { font-size: 12px; color: var(--muted); padding: 6px 2px; }
+    .cal-btns { display: flex; gap: 6px; flex: 0 0 auto; }
+    .cal-del { min-height: 32px; padding: 0 8px; font-size: 14px; }
+
+    .wide-only { display: none; }
+    #chartCard { display: none; }
+    .chart-legend { display: flex; gap: 12px; font-size: 11px; font-weight: 600; color: var(--muted); }
+    .chart-legend .lg-actual { color: var(--accent); }
+    .chart-legend .lg-target { color: var(--accent-2); }
+    #chartBig { width: 100%; height: 100%; display: block; background: #0a1224; border: 1px solid var(--line); border-radius: 12px; }
+    .wo-lib { margin-top: 10px; }
+    .wo-lib-summary { display: none; cursor: pointer; color: var(--muted); font-weight: 700; padding: 8px 2px; font-size: 13px; }
+
+    .modal { position: fixed; inset: 0; background: rgba(2,6,23,.72); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+    .modal-card { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; text-align: center; }
+    .modal-title { font-size: 16px; font-weight: 800; }
+    .ramp-ftp { font-size: 56px; font-weight: 800; color: var(--accent-2); line-height: 1.1; margin-top: 10px; font-variant-numeric: tabular-nums; }
+    .ramp-ftp small { font-size: 20px; color: var(--muted); margin-left: 4px; }
+    .ramp-sub { font-size: 13px; color: var(--muted); }
+    .ramp-sub strong { color: var(--text); }
+    .ramp-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+    .log {
+      background: #070c17; border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+      color: #cbd5e1; max-height: 140px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;
+    }
+
+    @media (min-width: 900px) {
+      body { padding: 16px 20px 30px; }
+      .wrap { max-width: 1500px; }
+      .layout { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "live chart" "tabs chart" "mode chart" "cal cal" "log log"; gap: 14px; align-items: start; }
+      #liveCard { grid-area: live; }
+      #modeTabs { grid-area: tabs; display: grid; grid-template-columns: repeat(2, 1fr); margin-bottom: 0; }
+      #tabCalendar { display: none; }
+      #ergCard, #woCard { grid-area: mode; }
+      #chartCard { grid-area: chart; }
+      #calCard { grid-area: cal; }
+      #logCard { grid-area: log; }
+      #chartCard { display: flex !important; flex-direction: column; }
+      #chartBig { flex: 1 1 0; width: 100%; min-height: 0; }
+      #liveCard canvas#chart { display: none; }
+      .metric .value { font-size: 44px; }
+      .metric .label { font-size: 13px; }
+      .cal-cell { min-height: 78px; }
+      .wo-lib-summary { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>EMS01 ERG Trainer <span style="font-size:12px; color:var(--accent-2)">v19</span></h1>
+        <div class="status">
+          <span class="dot" id="connDot"></span>
+          <span id="connText">연결 안 됨</span>
+        </div>
+      </div>
+      <div class="row shrink" style="flex:0 0 auto">
+        <button id="btnConnect" class="btn-primary">바이크 연결</button>
+        <button id="btnDisconnect" class="btn-danger" style="display:none">해제</button>
+      </div>
+    </header>
+
+    <div id="btWarn" class="banner"></div>
+
+    <div class="layout">
+    <section class="card" id="liveCard">
+      <div class="card-title" id="liveTitle">
+        <span>실시간 라이딩</span>
+        <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+          <button id="btnHr" class="btn-outline hr-btn">심박 연결</button>
+          <span id="dataSource">대기 중</span>
+        </span>
+      </div>
+      <div class="metrics">
+        <div class="metric power">
+          <div class="label">파워</div>
+          <div class="value"><span id="mPower">0</span><span class="unit">W</span></div>
+        </div>
+        <div class="metric">
+          <div class="label">케이던스</div>
+          <div class="value"><span id="mCadence">0</span><span class="unit">rpm</span></div>
+        </div>
+        <div class="metric hr">
+          <div class="label" id="hrLabel">심박</div>
+          <div class="value"><span id="mHr">--</span><span class="unit">bpm</span></div>
+        </div>
+      </div>
+      <canvas id="chart" width="800" height="118"></canvas>
+    </section>
+
+    <div class="mode-tabs" id="modeTabs">
+      <button id="tabErg" class="btn-active">ERG 자동 모드</button>
+      <button id="tabWorkout" class="btn-outline">인터벌 워크아웃</button>
+      <button id="tabCalendar" class="btn-outline">운동 달력</button>
+    </div>
+
+    <section class="card" id="ergCard">
+      <div class="card-title wide-only"><span>ERG 자동 모드</span></div>
+      <div id="panelErg">
+        <div class="erg-top">
+          <div>
+            <div style="font-size:12px; color:var(--muted)">목표 파워 (1초 갱신 · 3초 평균 파워 비교)</div>
+            <div class="erg-big"><span id="targetWLabel">120</span><span style="font-size:18px; color:var(--muted)"> W</span></div>
+          </div>
+        </div>
+        <input id="targetSlider" type="range" min="40" max="600" step="5" value="120" />
+        <div class="grid-4" style="margin-top:8px">
+          <button data-delta="-20">-20W</button>
+          <button data-delta="-5">-5W</button>
+          <button data-delta="5">+5W</button>
+          <button data-delta="20">+20W</button>
+        </div>
+        <div class="preset-row">
+          <button data-set="80">80W</button>
+          <button data-set="120">120W</button>
+          <button data-set="150">150W</button>
+          <button data-set="180">180W</button>
+          <button data-set="220">220W</button>
+          <button data-set="300">300W</button>
+          <button data-set="400">400W</button>
+        </div>
+        <div class="grid-2" style="margin-top:12px">
+          <button id="btnErgToggle" class="btn-green" disabled>ERG 시작</button>
+          <button id="btnExportTcx" class="btn-green" disabled>.TCX 다운로드</button>
+        </div>
+        <p class="hint"><strong>EMS01 전용 방식:</strong> <strong>1초</strong>마다 최근 <strong>3초 평균 파워</strong>와 목표를 비교해 경사도(-5%~+20%)를 천천히(한 번에 1% 이내) 조절해요. 목표의 ±5% 안에서는 안 움직이고, 페달을 멈추면 저항을 올리지 않습니다.</p>
+      </div>
+    </section>
+
+    <section class="card" id="chartCard">
+      <div class="card-title">
+        <span>실시간 운동 그래프</span>
+        <span class="chart-legend"><span class="lg-actual">— 실제 파워</span><span class="lg-target">┄ 목표 <span id="legendTarget">120</span>W</span></span>
+      </div>
+      <canvas id="chartBig" width="960" height="520"></canvas>
+    </section>
+
+    <section class="card" id="woCard" style="display:none">
+      <div id="panelWorkout">
+        <div class="card-title" style="margin-bottom:8px">
+          <span>인터벌 워크아웃</span>
+          <span id="recBadge">기록 대기</span>
+        </div>
+        <div class="wo-status">
+          <div class="wo-box"><div class="k">구간</div><div class="v" id="woStep">- / -</div></div>
+          <div class="wo-box"><div class="k">남은 시간</div><div class="v" id="woRemain">00:00</div></div>
+          <div class="wo-box"><div class="k">목표</div><div class="v" id="woTarget">- W</div></div>
+        </div>
+        <div class="progress"><div id="woBar"></div></div>
+        <div class="grid-2" style="margin-top:12px">
+          <button id="btnWoStart" class="btn-primary" disabled>워크아웃 시작</button>
+          <button id="btnWoStop" class="btn-outline" disabled>중지</button>
+        </div>
+        <div style="margin-top:8px">
+          <button id="btnExportTcx2" class="btn-green" style="width:100%" disabled>.TCX 다운로드</button>
+        </div>
+
+        <details id="woLib" class="wo-lib" open>
+          <summary class="wo-lib-summary">▶ 워크아웃 예시 · 직접 입력 (누르면 펼쳐져요)</summary>
+          <div class="wo-ftp">
+            <span>내 FTP</span>
+            <button id="ftpMinus">−</button>
+            <input id="ftpInput" type="number" inputmode="numeric" min="60" max="450" step="5" value="150" />
+            <button id="ftpPlus">+</button>
+            <span style="color:var(--muted); font-size:12px">W 기준으로 %가 와트로 바뀌어요</span>
+          </div>
+          <div class="wo-chips" id="woChips"></div>
+          <div class="wo-grid" id="woLibrary"></div>
+          <div id="woDetail" class="wo-detail" style="display:none"></div>
+
+          <details class="wo-custom">
+            <summary>직접 입력하기 (시간,와트)</summary>
+            <textarea id="woInput" aria-label="워크아웃 구간"># 한 줄에 "시간(2m 또는 90s),목표와트"
+  2m,100
+  3m,150
+  1m,100
+  3m,180
+  2m,90</textarea>
+          </details>
+        </details>
+        <p class="hint">위에서 워크아웃을 고르면 구간·목표 와트가 자동으로 채워져요. 시작하면 ERG 자동 모드(1초 보정)와 라이딩 기록이 함께 켜져요.</p>
+      </div>
+    </section>
+
+    <section class="card" id="calCard" style="display:none">
+      <div class="card-title"><span>운동 달력</span></div>
+        <div class="cal-head">
+          <button id="calPrev">◀</button>
+          <div class="cal-title" id="calTitle">2026년 12월</div>
+          <button id="calNext">▶</button>
+          <button id="calToday">오늘</button>
+        </div>
+        <div class="cal-sum">
+          <div><div class="k">이번 달</div><div class="v" id="calCnt">0회</div></div>
+          <div><div class="k">총 시간</div><div class="v" id="calTotal">0분</div></div>
+          <div><div class="k">평균 파워</div><div class="v" id="calAvg">- W</div></div>
+        </div>
+        <div class="cal-week"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-legend"><span><i style="background:var(--accent)"></i>ERG 자동 모드</span><span><i style="background:var(--accent-2)"></i>인터벌 워크아웃</span></div>
+        <div class="cal-detail" id="calDetail"></div>
+    </section>
+
+    <section class="card" id="logCard">
+      <div class="card-title">
+        <span>BLE 로그</span>
+        <div class="row shrink" style="flex:0 0 auto; gap:6px">
+          <button id="btnCopyLog" class="btn-outline" style="min-height:32px; padding:0 10px; font-size:12px">복사</button>
+          <button id="btnClearLog" class="btn-outline" style="min-height:32px; padding:0 10px; font-size:12px">지우기</button>
+        </div>
+      </div>
+      <div id="logBox" class="log">EMS01 ERG Trainer v19 준비됨. Chrome에서 '바이크 연결'을 눌러 주세요!</div>
+    </section>
+    </div>
+  </div>
+
+  <div id="rampModal" class="modal" style="display:none">
+    <div class="modal-card">
+      <div class="modal-title" id="rampTitle">램프 테스트 완료! 🎉</div>
+      <div class="ramp-ftp"><span id="rampFtp">0</span><small>W</small></div>
+      <div class="ramp-sub">추정 FTP · 최고 1분 평균 <strong id="rampBest">0</strong>W × 75%</div>
+      <div class="ramp-note" id="rampNote"></div>
+      <div class="grid-2" style="margin-top:14px">
+        <button id="rampClose" class="btn-outline">닫기</button>
+        <button id="rampApply" class="btn-green">내 FTP로 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const UUID = {
+      FTMS: 0x1826, CPS: 0x1818,
+      INDOOR_BIKE_DATA: 0x2AD2, FTMS_CONTROL_POINT: 0x2AD9,
+      CP_MEASUREMENT: 0x2A63,
+    };
+    const WHEEL_CIRC_M = 2.096;
+
+    const $ = (id) => document.getElementById(id);
+    const logEl = $("logBox");
+    function log(msg) {
+      const t = new Date().toTimeString().slice(0, 8);
+      logEl.textContent += `\n[${t}] ${msg}`;
+      if (logEl.textContent.length > 8000) logEl.textContent = logEl.textContent.slice(-6000);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    // State
+    let device = null, server = null, ctrlChar = null;
+    let cmdQueue = Promise.resolve(), pendingResolver = null, ctrlBusy = false;
+    let live = { power: 0, cadence: 0, speed: 0, distM: 0, hr: 0 };
+    let lastFtmsPowerAt = 0, lastFtmsCadenceAt = 0, lastFtmsSpeedAt = 0;
+    let lastFlags = 0;
+    let prevWheel = null, prevCrank = null;
+    let lastWheelMoveAt = 0, lastCrankMoveAt = 0;
+
+    // Power chart history
+    let powerHistory = [];
+    const MAX_HIST = 90;
+
+    // Software ERG via 0x11 grade (1s damped loop)
+    let ergActive = false, ergTimer = null;
+    let targetW = 120, currentGrade = 0.0;
+    const MIN_GRADE = -5.0, MAX_GRADE = 20.0;
+
+    // Recording & Workout
+    let recording = false, recStart = null, recSamples = [], recTimer = null;
+    let woSteps = [], woIdx = -1, woStepLeft = 0, woTotalSec = 0, woElapsedSec = 0, woTimer = null;
+    let woIsRamp = false, rampEst = 0;
+
+    if (!navigator.bluetooth) {
+      $("btWarn").classList.add("show");
+      $("btWarn").textContent = "이 브라우저는 Web Bluetooth를 지원하지 않아요. 안드로이드 Chrome으로 열어 주세요.";
+      $("btnConnect").disabled = true;
+    }
+
+    function setConnUI(state, label) {
+      $("connDot").className = "dot" + (state === "ok" ? " ok" : state === "busy" ? " busy" : "");
+      $("connText").textContent = label;
+      const on = state === "ok";
+      $("btnConnect").style.display = on ? "none" : "inline-flex";
+      $("btnDisconnect").style.display = on ? "inline-flex" : "none";
+      $("btnErgToggle").disabled = !on;
+      $("btnWoStart").disabled = !on;
+      if (!on) { stopErg(); stopWorkout(false); }
+    }
+
+    function setExportButtons(disabled) {
+      $("btnExportTcx").disabled = disabled;
+      $("btnExportTcx2").disabled = disabled;
+    }
+
+    function sendCtrlQueued(bytes, label, silent = false) {
+      ctrlBusy = true;
+      cmdQueue = cmdQueue.then(async () => {
+        if (!ctrlChar) { ctrlBusy = false; return null; }
+        const arr = new Uint8Array(bytes);
+        const resP = new Promise((resolve) => {
+          pendingResolver = resolve;
+          setTimeout(() => { if (pendingResolver === resolve) { pendingResolver = null; resolve({ timeout: true }); } }, 1200);
+        });
+        try {
+          if (!silent) log(`TX ${label}`);
+          if (ctrlChar.writeValueWithResponse) await ctrlChar.writeValueWithResponse(arr);
+          else await ctrlChar.writeValue(arr);
+          return await resP;
+        } catch (e) {
+          pendingResolver = null;
+          log(`TX 오류(${label}): ${e.message}`);
+          return null;
+        } finally {
+          ctrlBusy = false;
+        }
+      });
+      return cmdQueue;
+    }
+
+    function sendSimGrade(gradePct, silent = false) {
+      const g = Math.max(MIN_GRADE, Math.min(MAX_GRADE, Math.round(gradePct * 10) / 10));
+      currentGrade = g;
+      const buf = new ArrayBuffer(7);
+      const dv = new DataView(buf);
+      dv.setUint8(0, 0x11);
+      dv.setInt16(1, 0, true);
+      dv.setInt16(3, Math.round(g * 100), true);
+      dv.setUint8(5, 40);
+      dv.setUint8(6, 51);
+      return sendCtrlQueued(new Uint8Array(buf), `SIM(${g.toFixed(1)}%)`, silent);
+    }
+
+    function setTargetW(w) {
+      targetW = Math.max(40, Math.min(600, Math.round(w)));
+      $("targetWLabel").textContent = targetW;
+      $("targetSlider").value = targetW;
+      if ($("legendTarget")) $("legendTarget").textContent = targetW;
+      if (woTimer) $("woTarget").textContent = `${targetW} W`;
+    }
+
+    // 1s loop using 3s average power, wide deadband and gentle steps so the brake doesn't hunt
+    let pWin = [], lastErrSign = 0;
+    const ERG_PERIOD_MS = 1000;
+    function startErg(autoRec = true) {
+      if (ergActive) return;
+      ergActive = true;
+      $("btnErgToggle").textContent = "ERG 중지";
+      $("btnErgToggle").className = "btn-danger";
+      pWin = []; lastErrSign = 0;
+      if (currentGrade <= 0) {
+        sendSimGrade(Math.max(0.5, Math.min(8, (targetW - 60) / 25)));
+      }
+      log(`ERG 자동 제어 시작 (1초 갱신 · 3초 평균 파워 · 목표 ${targetW}W)`);
+      ergTimer = setInterval(() => {
+        if (!ergActive || !ctrlChar || ctrlBusy) return;
+        const p = Math.max(0, live.power), cad = live.cadence;
+        if (cad < 10 && p < 10) { pWin = []; return; }
+        pWin.push(p); if (pWin.length > 3) pWin.shift();
+        if (pWin.length < 3) return;
+        const avg = (pWin[0] + pWin[1] + pWin[2]) / 3;
+        const err = targetW - avg;
+        const dead = Math.max(8, targetW * 0.05);
+        if (Math.abs(err) <= dead) { lastErrSign = 0; return; }
+        const sign = err > 0 ? 1 : -1;
+        // 목표를 넘나들기 시작하면 한 박자 쉬어 진동을 막음
+        if (lastErrSign && sign !== lastErrSign) { lastErrSign = sign; return; }
+        lastErrSign = sign;
+
+        // 한 번에 0.3~0.8%만, 아주 천천히
+        let step = Math.max(-0.8, Math.min(0.8, err * 0.004));
+        if (step > 0 && step < 0.3) step = 0.3;
+        if (step < 0 && step > -0.3) step = -0.3;
+
+        const nextG = Math.max(MIN_GRADE, Math.min(MAX_GRADE, currentGrade + step));
+        if (Math.abs(nextG - currentGrade) >= 0.09) {
+          sendSimGrade(nextG, true);
+        }
+      }, ERG_PERIOD_MS);
+      if (autoRec && !recording) startRecording();
+    }
+
+    function stopErg() {
+      ergActive = false;
+      if (ergTimer) { clearInterval(ergTimer); ergTimer = null; }
+      $("btnErgToggle").textContent = "ERG 시작";
+      $("btnErgToggle").className = "btn-green";
+      if (recording) stopRecording();
+    }
+
+    function parseIndoorBikeData(dv) {
+      if (dv.byteLength < 2) return;
+      const flags = dv.getUint16(0, true);
+      lastFlags = flags;
+      const now = Date.now();
+      let idx = 2;
+
+      if ((flags & (1 << 0)) === 0 && idx + 2 <= dv.byteLength) {
+        live.speed = dv.getUint16(idx, true) / 100;
+        lastFtmsSpeedAt = now;
+        idx += 2;
+      }
+      if (flags & (1 << 1)) idx += 2;
+      if ((flags & (1 << 2)) && idx + 2 <= dv.byteLength) {
+        live.cadence = Math.round(dv.getUint16(idx, true) / 2);
+        lastFtmsCadenceAt = now;
+        idx += 2;
+      }
+      if (flags & (1 << 3)) idx += 2;
+      if ((flags & (1 << 4)) && idx + 3 <= dv.byteLength) {
+        live.distM = dv.getUint8(idx) | (dv.getUint8(idx + 1) << 8) | (dv.getUint8(idx + 2) << 16);
+        idx += 3;
+      }
+      if (flags & (1 << 5)) idx += 2;
+      if ((flags & (1 << 6)) && idx + 2 <= dv.byteLength) {
+        live.power = dv.getInt16(idx, true);
+        lastFtmsPowerAt = now;
+        idx += 2;
+      }
+      renderLive();
+    }
+
+    function parseCPS(dv) {
+      if (dv.byteLength < 4) return;
+      const now = Date.now();
+      const flags = dv.getUint16(0, true);
+      let idx = 2;
+      const watts = dv.getInt16(idx, true);
+      idx += 2;
+
+      if (now - lastFtmsPowerAt > 1500) live.power = watts;
+      if (flags & (1 << 0)) idx += 1;
+      if (flags & (1 << 2)) idx += 2;
+
+      if ((flags & (1 << 4)) && idx + 6 <= dv.byteLength) {
+        const revs = dv.getUint32(idx, true);
+        const wTime = dv.getUint16(idx + 4, true);
+        idx += 6;
+        if (prevWheel) {
+          const dRevs = (revs - prevWheel.revs) >>> 0;
+          const dTime = (wTime - prevWheel.time) & 0xffff;
+          if (dRevs > 0 && dTime > 0 && dRevs < 100) {
+            const kmh = (dRevs * WHEEL_CIRC_M) / (dTime / 2048) * 3.6;
+            if (now - lastFtmsSpeedAt > 1500 && kmh < 120) live.speed = kmh;
+            lastWheelMoveAt = now;
+          } else if (now - lastWheelMoveAt > 3000 && now - lastFtmsSpeedAt > 1500) {
+            live.speed = 0;
+          }
+        }
+        prevWheel = { revs, time: wTime };
+      }
+
+      if ((flags & (1 << 5)) && idx + 4 <= dv.byteLength) {
+        const revs = dv.getUint16(idx, true);
+        const cTime = dv.getUint16(idx + 2, true);
+        if (prevCrank) {
+          const dRevs = (revs - prevCrank.revs) & 0xffff;
+          const dTime = (cTime - prevCrank.time) & 0xffff;
+          if (dRevs > 0 && dTime > 0 && dRevs < 20) {
+            const rpm = Math.round((dRevs / (dTime / 1024)) * 60);
+            if (now - lastFtmsCadenceAt > 1500 && rpm < 220) live.cadence = rpm;
+            lastCrankMoveAt = now;
+          } else if (now - lastCrankMoveAt > 3000 && now - lastFtmsCadenceAt > 1500) {
+            live.cadence = 0;
+          }
+        }
+        prevCrank = { revs, time: cTime };
+      }
+      renderLive();
+    }
+
+    function renderLive() {
+      $("mPower").textContent = Math.max(0, live.power);
+      $("mCadence").textContent = live.cadence;
+      const src = (Date.now() - lastFtmsCadenceAt <= 2000) ? `FTMS 0x${lastFlags.toString(16).padStart(4,"0")}` : "CPS 보조";
+      $("dataSource").textContent = (ergActive ? "ERG 3초평균 · " : "") + src;
+      renderHr();
+    }
+
+    // ---- Heart rate (BLE Heart Rate Service 0x180D) ----
+    let hrDevice = null, hrChar = null, lastHrAt = 0;
+    function parseHeartRate(dv) {
+      if (dv.byteLength < 2) return;
+      const flags = dv.getUint8(0);
+      const hr = (flags & 0x01) ? dv.getUint16(1, true) : dv.getUint8(1);
+      if (hr > 0 && hr < 260) { live.hr = hr; lastHrAt = Date.now(); }
+      renderHr();
+    }
+    function renderHr() {
+      const fresh = Date.now() - lastHrAt <= 5000;
+      $("mHr").textContent = (fresh && live.hr) ? live.hr : "--";
+    }
+    function hrButtonUI() {
+      const on = !!(hrDevice && hrDevice.gatt && hrDevice.gatt.connected);
+      $("btnHr").textContent = on ? "심박 해제" : "심박 연결";
+      $("btnHr").className = on ? "btn-active hr-btn" : "btn-outline hr-btn";
+      $("hrLabel").textContent = on ? `심박 · ${(hrDevice && hrDevice.name) || "HR"}` : "심박";
+    }
+    async function connectHr() {
+      if (!navigator.bluetooth) { log("이 브라우저는 Web Bluetooth를 지원하지 않아요."); return; }
+      try {
+        hrDevice = await navigator.bluetooth.requestDevice({ filters: [{ services: [0x180d] }], optionalServices: [0x180d] });
+        hrDevice.addEventListener("gattserverdisconnected", () => { log("심박계 연결 해제됨"); hrDevice = null; hrChar = null; live.hr = 0; hrButtonUI(); renderHr(); });
+        const srv = await hrDevice.gatt.connect();
+        const svc = await srv.getPrimaryService(0x180d);
+        hrChar = await svc.getCharacteristic(0x2a37);
+        await hrChar.startNotifications();
+        hrChar.addEventListener("characteristicvaluechanged", (ev) => parseHeartRate(ev.target.value));
+        log(`심박계 연결됨: ${hrDevice.name || "심박계"}`);
+        hrButtonUI();
+      } catch (e) {
+        log("심박 연결 실패: " + (e.message || e));
+        hrButtonUI();
+      }
+    }
+    function toggleHr() {
+      if (hrDevice && hrDevice.gatt && hrDevice.gatt.connected) hrDevice.gatt.disconnect();
+      else connectHr();
+    }
+    setInterval(renderHr, 1000);
+
+    setInterval(() => {
+      if (!device || !device.gatt || !device.gatt.connected) return;
+      powerHistory.push({ actual: Math.max(0, live.power), target: ergActive ? targetW : null });
+      if (powerHistory.length > MAX_HIST) powerHistory.shift();
+      drawChart();
+    }, 1000);
+
+    function drawChart() {
+      drawChartOn($("chart"));
+      const big = $("chartBig");
+      if (big && isWide()) drawChartOn(big);
+    }
+    function drawChartOn(c) {
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+      const maxVal = Math.max(200, targetW + 60, ...powerHistory.map(p => p.actual + 30));
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+      for (let i = 1; i <= 3; i++) {
+        const y = (h / 4) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      if (powerHistory.length < 2) return;
+      const dx = w / (MAX_HIST - 1);
+      ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      let startedT = false;
+      powerHistory.forEach((pt, i) => {
+        if (pt.target == null) return;
+        const x = i * dx, y = h - (pt.target / maxVal) * (h - 14) - 7;
+        if (!startedT) { ctx.moveTo(x, y); startedT = true; } else ctx.lineTo(x, y);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      powerHistory.forEach((pt, i) => {
+        const x = i * dx, y = h - (pt.actual / maxVal) * (h - 14) - 7;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    async function connect() {
+      try {
+        setConnUI("busy", "기기 검색 중...");
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [UUID.FTMS] }, { namePrefix: "EMS" }],
+          optionalServices: [UUID.FTMS, UUID.CPS],
+        });
+        device.addEventListener("gattserverdisconnected", () => {
+          log("연결 해제됨"); setConnUI("off", "연결 해제됨");
+        });
+        setConnUI("busy", "연결 중...");
+        server = await device.gatt.connect();
+        const ftms = await server.getPrimaryService(UUID.FTMS);
+
+        const bikeChar = await ftms.getCharacteristic(UUID.INDOOR_BIKE_DATA);
+        await bikeChar.startNotifications();
+        bikeChar.addEventListener("characteristicvaluechanged", (ev) => parseIndoorBikeData(ev.target.value));
+
+        ctrlChar = await ftms.getCharacteristic(UUID.FTMS_CONTROL_POINT);
+        await ctrlChar.startNotifications();
+        ctrlChar.addEventListener("characteristicvaluechanged", (ev) => {
+          if (pendingResolver) { const r = pendingResolver; pendingResolver = null; r(ev.target.value); }
+        });
+
+        try {
+          const cps = await server.getPrimaryService(UUID.CPS);
+          const cpChar = await cps.getCharacteristic(UUID.CP_MEASUREMENT);
+          await cpChar.startNotifications();
+          cpChar.addEventListener("characteristicvaluechanged", (ev) => parseCPS(ev.target.value));
+        } catch (_) {}
+
+        await sendCtrlQueued([0x00], "RequestControl");
+        await sendCtrlQueued([0x07], "StartOrResume");
+        setConnUI("ok", `${device.name || "EMS01"} 연결됨`);
+        log("연결 완료!");
+      } catch (e) {
+        log("연결 실패: " + e.message); setConnUI("off", "연결 실패");
+      }
+    }
+
+    // Recording & TCX
+    let recKind = "erg", recName = "자유 라이딩", woName = "";
+    const SESSIONS_KEY = "ems01_sessions_v1";
+    let sessions = [];
+    try { sessions = JSON.parse(localStorage.getItem(SESSIONS_KEY) || "[]"); if (!Array.isArray(sessions)) sessions = []; } catch (_) { sessions = []; }
+
+    function startRecording() {
+      recording = true; recStart = new Date(); recSamples = [];
+      recKind = woTimer ? "workout" : "erg";
+      recName = woTimer ? (woName || "인터벌 워크아웃") : (ergActive ? `ERG 자동 모드 ${targetW}W` : "자유 라이딩");
+      $("recBadge").textContent = "기록 중";
+      setExportButtons(true);
+      let sec = 0;
+      recTimer = setInterval(() => {
+        sec++;
+        recSamples.push({ t: new Date(), power: Math.max(0, live.power), cadence: Math.max(0, live.cadence), speedMs: Math.max(0, live.speed / 3.6), distM: live.distM, hr: Math.max(0, live.hr || 0) });
+      }, 1000);
+    }
+    function stopRecording() {
+      recording = false; clearInterval(recTimer); recTimer = null;
+      $("recBadge").textContent = `기록 완료 (${recSamples.length}초)`;
+      setExportButtons(recSamples.length === 0);
+      saveSession();
+    }
+    function tcxFrom(startIso, samples) {
+      if (!samples.length) return null;
+      const totalSec = samples.length;
+      const totalDist = samples[samples.length - 1].distM || 0;
+      const avgP = samples.reduce((a, b) => a + b.power, 0) / totalSec;
+      const estKcal = Math.round(avgP * totalSec / 1000);
+      const tps = samples.map((s) => `<Trackpoint><Time>${s.t.toISOString()}</Time><DistanceMeters>${s.distM.toFixed(1)}</DistanceMeters>${s.hr ? `<HeartRateBpm><Value>${Math.round(s.hr)}</Value></HeartRateBpm>` : ""}<Cadence>${s.cadence}</Cadence><Extensions><ns3:TPX><ns3:Speed>${s.speedMs.toFixed(2)}</ns3:Speed><ns3:Watts>${s.power}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join("");
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>${startIso}</Id><Lap StartTime="${startIso}"><TotalTimeSeconds>${totalSec}</TotalTimeSeconds><DistanceMeters>${totalDist.toFixed(1)}</DistanceMeters><Calories>${estKcal}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${tps}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`;
+      const filename = `EMS01_ERG_${startIso.slice(0,16).replace("T","_").replace(":","")}.tcx`;
+      return { xml, filename, startIso };
+    }
+    function buildTCX() {
+      if (!recStart || !recSamples.length) return null;
+      return tcxFrom(recStart.toISOString(), recSamples);
+    }
+    function downloadTcx(t) {
+      const blob = new Blob([t.xml], { type: "application/vnd.garmin.tcx+xml" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = t.filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+    function exportTCX() {
+      const t = buildTCX(); if (!t) return;
+      downloadTcx(t);
+    }
+
+    // ---- Session history (calendar) ----
+    function saveSession() {
+      if (!recStart || recSamples.length < 10) return;
+      const dur = recSamples.length;
+      const p = recSamples.map(s => Math.max(0, Math.round(s.power)));
+      const c = recSamples.map(s => Math.max(0, Math.round(s.cadence)));
+      const sp = recSamples.map(s => Math.round(Math.max(0, s.speedMs) * 100) / 100);
+      const d = recSamples.map(s => Math.round(s.distM * 10) / 10);
+      const h = recSamples.map(s => Math.max(0, Math.round(s.hr || 0)));
+      const maxHr = h.reduce((a, b) => Math.max(a, b), 0);
+      const rec = {
+        id: "s" + recStart.getTime(),
+        start: recStart.toISOString(),
+        dur: dur,
+        kind: recKind,
+        name: recName,
+        avgP: Math.round(p.reduce((a, b) => a + b, 0) / dur),
+        maxP: p.reduce((a, b) => Math.max(a, b), 0),
+        avgC: Math.round(c.reduce((a, b) => a + b, 0) / dur),
+        avgHr: maxHr > 0 ? Math.round(h.reduce((a, b) => a + b, 0) / dur) : 0,
+        maxHr: maxHr,
+        distM: d[dur - 1] || 0,
+        t0: recStart.getTime(),
+        p: p, c: c, s: sp, d: d, h: h,
+      };
+      sessions.push(rec);
+      while (sessions.length > 120) sessions.shift();
+      try {
+        localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+        log(`운동 기록 저장됨 (${recName} · ${fmtDur(dur)}) — 운동 달력에서 볼 수 있어요`);
+      } catch (e) {
+        log("기록 저장 실패(저장 공간 부족): " + e.message);
+      }
+      renderCalendar();
+    }
+    function recordToSamples(rec) {
+      return rec.p.map((pw, i) => ({ t: new Date(rec.t0 + i * 1000), power: pw, cadence: rec.c[i] || 0, speedMs: rec.s[i] || 0, distM: rec.d[i] || 0, hr: (rec.h && rec.h[i]) || 0 }));
+    }
+    function exportRecord(rec) {
+      const t = tcxFrom(rec.start, recordToSamples(rec));
+      if (t) downloadTcx(t);
+    }
+
+
+    // Workout
+    function parseWorkout(text) {
+      const steps = [];
+      for (const raw of text.split(/\n+/)) {
+        const line = raw.trim();
+        if (!line || line.startsWith("#")) continue;
+        const [dStr, wStr] = line.split(",").map(s => (s || "").trim());
+        if (!dStr || !wStr) continue;
+        const sec = dStr.endsWith("m") ? Math.round(parseFloat(dStr) * 60) : Math.round(parseFloat(dStr));
+        const watts = Math.round(parseFloat(wStr));
+        if (sec > 0 && watts >= 0) steps.push({ sec, watts });
+      }
+      return steps;
+    }
+    function startWorkout() {
+      woSteps = parseWorkout($("woInput").value);
+      if (!woSteps.length) return log("워크아웃 형식 오류: 예) 2m,120");
+      const cmt = ($("woInput").value.split(/\n/).find(l => l.trim().startsWith("#")) || "").replace(/^#\s*/, "").replace(/\s*\(FTP[^)]*\)\s*$/, "").trim();
+      woName = cmt || "인터벌 워크아웃";
+      woIsRamp = /램프/.test(woName);
+      woTotalSec = woSteps.reduce((a, b) => a + b.sec, 0);
+      woElapsedSec = 0; woIdx = 0; woStepLeft = woSteps[0].sec;
+      $("btnWoStart").disabled = true; $("btnWoStop").disabled = false;
+      setTargetW(woSteps[0].watts);
+      if (!ergActive) startErg(false);
+      updateWorkoutUI();
+      woTimer = setInterval(() => {
+        woElapsedSec++; woStepLeft--;
+        if (woStepLeft <= 0) {
+          woIdx++;
+          if (woIdx >= woSteps.length) return stopWorkout(true);
+          woStepLeft = woSteps[woIdx].sec;
+          setTargetW(woSteps[woIdx].watts);
+          log(`구간 ${woIdx + 1}/${woSteps.length}: 목표 ${woSteps[woIdx].watts}W`);
+        }
+        updateWorkoutUI();
+      }, 1000);
+      if (!recording) startRecording();
+    }
+    function stopWorkout(finished = false) {
+      clearInterval(woTimer); woTimer = null;
+      $("btnWoStart").disabled = !(device && device.gatt && device.gatt.connected);
+      $("btnWoStop").disabled = true;
+      if (finished) {
+        stopErg(); sendSimGrade(0);
+        $("woStep").textContent = "완료!"; $("woRemain").textContent = "00:00"; $("woBar").style.width = "100%";
+        log("워크아웃 완료! .TCX 다운로드로 저장하세요.");
+      }
+      if (recording) stopRecording();
+      if (woIsRamp) { woIsRamp = false; showRampResult(finished); }
+    }
+    function showRampResult(finished) {
+      if (recSamples.length < 60) { log("램프 테스트: 1분 이상 타야 FTP를 추정할 수 있어요."); return; }
+      let sum = 0, best = 0;
+      for (let i = 0; i < recSamples.length; i++) {
+        sum += recSamples[i].power;
+        if (i >= 60) sum -= recSamples[i - 60].power;
+        if (i >= 59) best = Math.max(best, sum / 60);
+      }
+      rampEst = Math.max(60, Math.min(450, Math.round(best * 0.75)));
+      $("rampTitle").textContent = finished ? "램프 테스트 완료! 🎉" : "램프 테스트 종료";
+      $("rampBest").textContent = Math.round(best);
+      $("rampFtp").textContent = rampEst;
+      $("rampNote").textContent = `최고 1분 평균의 75%로 계산했어요. 지금 설정된 FTP는 ${ftp}W예요.`;
+      $("rampModal").style.display = "flex";
+    }
+    function updateWorkoutUI() {
+      $("woStep").textContent = `${woIdx + 1} / ${woSteps.length}`;
+      $("woRemain").textContent = fmtTime(woStepLeft);
+      $("woTarget").textContent = `${woSteps[woIdx].watts} W`;
+      $("woBar").style.width = `${Math.min(100, (woElapsedSec / woTotalSec) * 100)}%`;
+    }
+
+    // ---- Workout library ----
+    const repSteps = (n, arr) => Array.from({ length: n }, () => arr).flat();
+    const WO_LIB = [
+      { id: "warm10", name: "10분 워밍업", steps: [[300,.50],[300,.60]] },
+      { id: "easy20", name: "20분 가볍게", steps: [[300,.50],[600,.65],[300,.50]] },
+      { id: "burn30", name: "30분 지방 연소", steps: [[300,.50], ...repSteps(5, [[240,.70],[60,.55]])] },
+      { id: "tempo30", name: "30분 템포 라이딩", steps: [[480,.55],[900,.85],[420,.50]] },
+      { id: "tabata", name: "타바타 8라운드", steps: [[300,.55], ...repSteps(8, [[20,1.10],[10,.50]]), [300,.50]] },
+      { id: "int4020", name: "40/20 인터벌 8회", steps: [[480,.55], ...repSteps(8, [[40,1.10],[20,.50]]), [360,.50]] },
+      { id: "power1m", name: "1분 파워 6회", steps: [[600,.55], ...repSteps(6, [[60,1.20],[120,.55]]), [300,.50]] },
+      { id: "climb5", name: "언덕 반복 5회", steps: [[600,.55], ...repSteps(5, [[240,.90],[120,.55]]), [300,.50]] },
+      { id: "vo2_5", name: "VO2맥스 3분 5회", steps: [[600,.55], ...repSteps(5, [[180,1.12],[180,.55]]), [300,.50]] },
+      { id: "ftp3x8", name: "FTP 빌더 3×8분", steps: [[600,.55], ...repSteps(3, [[480,.95],[240,.55]]), [300,.50]] },
+      { id: "sweet3x10", name: "스위트 스폿 3×10분", steps: [[600,.55], ...repSteps(3, [[600,.88],[300,.55]]), [300,.50]] },
+      { id: "endure60", name: "60분 지구력", steps: [[600,.55],[2400,.70],[600,.55]] },
+      { id: "long90", name: "90분 롱 라이딩", steps: [[600,.55],[4200,.68],[600,.55]] },
+      { id: "ramp", name: "램프 테스트", steps: [[300,.50],[300,.60], ...Array.from({ length: 25 }, (_, i) => [60, .46 + i * .06])] },
+    ];
+    const WO_FILTERS = [["all","전체"], ["short","30분↓"], ["mid","30~60분"], ["long","60분↑"], ["hard","고강도"]];
+    let ftp = 150, woFilter = "all", selectedWoId = null;
+    try { const v = Number(localStorage.getItem("ems01_ftp")); if (v >= 60 && v <= 450) ftp = v; } catch (_) {}
+    $("ftpInput").value = ftp;
+
+    function ftpW(p) { return Math.max(40, Math.min(600, Math.round(ftp * p))); }
+    function woAbs(w) { return w.steps.map(([sec, p]) => ({ sec, watts: ftpW(p) })); }
+    function woTotal(w) { return w.steps.reduce((a, s) => a + s[0], 0); }
+    function fmtDur(sec) {
+      if (sec < 3600) return `${Math.round(sec / 60)}분`;
+      const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+      return m ? `${h}시간 ${m}분` : `${h}시간`;
+    }
+    function zoneColor(p) {
+      if (p < 0.60) return "#64748b";
+      if (p < 0.75) return "#3b82f6";
+      if (p < 0.90) return "#22c55e";
+      if (p < 1.05) return "#f59e0b";
+      return "#ef4444";
+    }
+    function woText(w) {
+      return `# ${w.name} (FTP ${ftp}W)\n` + woAbs(w).map(s => `${s.sec}s,${s.watts}`).join("\n");
+    }
+    function woGraphHtml(w) {
+      const maxP = Math.max(...w.steps.map(s => s[1])) * 1.08;
+      return w.steps.map(([sec, p]) => {
+        const h = Math.max(10, Math.round((p / maxP) * 100));
+        return `<span style="flex:${sec} 1 0;height:${h}%;background:${zoneColor(p)}"></span>`;
+      }).join("");
+    }
+    function renderChips() {
+      const box = $("woChips"); box.innerHTML = "";
+      WO_FILTERS.forEach(([id, label]) => {
+        const b = document.createElement("button");
+        b.textContent = label; b.className = woFilter === id ? "on" : "";
+        b.addEventListener("click", () => { woFilter = id; renderChips(); renderLibrary(); });
+        box.appendChild(b);
+      });
+    }
+    function woMatchFilter(w) {
+      const t = woTotal(w), hard = w.steps.some(s => s[1] >= 1.1);
+      if (woFilter === "short") return t <= 30 * 60;
+      if (woFilter === "mid") return t > 30 * 60 && t <= 60 * 60;
+      if (woFilter === "long") return t > 60 * 60;
+      if (woFilter === "hard") return hard;
+      return true;
+    }
+    function renderLibrary() {
+      const grid = $("woLibrary"); grid.innerHTML = "";
+      WO_LIB.filter(woMatchFilter).forEach(w => {
+        const b = document.createElement("button");
+        b.className = "wo-card" + (selectedWoId === w.id ? " on" : "");
+        b.innerHTML = `<div class="wo-graph">${woGraphHtml(w)}</div>
+          <div class="nm">${w.name}</div>
+          <div class="mt">${fmtDur(woTotal(w))} · ${w.steps.length}구간</div>`;
+        b.addEventListener("click", () => selectWorkout(w.id));
+        grid.appendChild(b);
+      });
+      if (!grid.children.length) grid.innerHTML = `<div class="wo-detail">이 조건의 워크아웃이 없어요.</div>`;
+    }
+    function renderDetail() {
+      const w = WO_LIB.find(x => x.id === selectedWoId);
+      const box = $("woDetail");
+      if (!w) { box.style.display = "none"; return; }
+      box.style.display = "block";
+      const seq = woAbs(w).map(s => `${fmtDur(s.sec)} ${s.watts}W`).join(" → ");
+      box.innerHTML = `<strong>선택: ${w.name}</strong> · 총 ${fmtDur(woTotal(w))}<br><span style="word-break:keep-all">${seq}</span>`;
+    }
+    function selectWorkout(id) {
+      selectedWoId = id;
+      const w = WO_LIB.find(x => x.id === id);
+      $("woInput").value = woText(w);
+      renderLibrary(); renderDetail();
+    }
+    function setFtp(v) {
+      ftp = Math.max(60, Math.min(450, Math.round(Number(v) || 150)));
+      $("ftpInput").value = ftp;
+      try { localStorage.setItem("ems01_ftp", ftp); } catch (_) {}
+      const w = WO_LIB.find(x => x.id === selectedWoId);
+      if (w) $("woInput").value = woText(w);
+      renderLibrary(); renderDetail();
+    }
+    renderChips(); renderLibrary();
+
+    // ---- Workout calendar ----
+    function dateKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    let calCursor = new Date(); calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth(), 1);
+    let calSel = dateKey(new Date());
+
+    function sessionsByDay() {
+      const map = {};
+      for (const s of sessions) {
+        const k = dateKey(new Date(s.start));
+        if (!map[k]) map[k] = [];
+        map[k].push(s);
+      }
+      return map;
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function renderCalendar() {
+      const y = calCursor.getFullYear(), mo = calCursor.getMonth();
+      $("calTitle").textContent = `${y}년 ${mo + 1}월`;
+      const byDay = sessionsByDay();
+      const monthSessions = sessions.filter(s => { const d = new Date(s.start); return d.getFullYear() === y && d.getMonth() === mo; });
+      const totalSec = monthSessions.reduce((a, s) => a + s.dur, 0);
+      const weighted = monthSessions.reduce((a, s) => a + s.avgP * s.dur, 0);
+      $("calCnt").textContent = `${monthSessions.length}회`;
+      $("calTotal").textContent = totalSec ? fmtDur(totalSec) : "0분";
+      $("calAvg").textContent = totalSec ? `${Math.round(weighted / totalSec)}W` : "- W";
+
+      const grid = $("calGrid"); grid.innerHTML = "";
+      const firstCol = new Date(y, mo, 1).getDay();
+      const daysInMonth = new Date(y, mo + 1, 0).getDate();
+      const todayKey = dateKey(new Date());
+      for (let i = 0; i < firstCol; i++) {
+        const c = document.createElement("div"); c.className = "cal-cell empty"; grid.appendChild(c);
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const k = `${y}-${String(mo + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const list = byDay[k] || [];
+        const b = document.createElement("button");
+        b.className = "cal-cell" + (list.length ? " has" : "") + (k === todayKey ? " today" : "") + (k === calSel ? " sel" : "");
+        let inner = `<span class="cal-day">${day}</span>`;
+        list.slice(0, 2).forEach(s => {
+          inner += `<span class="cal-badge ${s.kind === "workout" ? "workout" : "erg"}">${Math.max(1, Math.round(s.dur / 60))}분</span>`;
+        });
+        if (list.length > 2) inner += `<span class="cal-badge erg">+${list.length - 2}</span>`;
+        b.innerHTML = inner;
+        b.addEventListener("click", () => { calSel = k; renderCalendar(); });
+        grid.appendChild(b);
+      }
+      const pad = (7 - ((firstCol + daysInMonth) % 7)) % 7;
+      for (let i = 0; i < pad; i++) {
+        const c = document.createElement("div"); c.className = "cal-cell empty"; grid.appendChild(c);
+      }
+
+      const det = $("calDetail");
+      const parts = calSel.split("-").map(Number);
+      const sdObj = new Date(parts[0], parts[1] - 1, parts[2]);
+      const wd = ["일", "월", "화", "수", "목", "금", "토"][sdObj.getDay()];
+      const list = byDay[calSel] || [];
+      if (!list.length) {
+        det.innerHTML = `<h3>${parts[1]}월 ${parts[2]}일 (${wd})</h3><div class="cal-empty">이 날은 기록이 없어요.</div>`;
+        return;
+      }
+      const totalMin = Math.round(list.reduce((a, s) => a + s.dur, 0) / 60);
+      let html = `<h3>${parts[1]}월 ${parts[2]}일 (${wd})<span>총 ${totalMin}분</span></h3>`;
+      for (const s of list) {
+        const col = s.kind === "workout" ? "var(--accent-2)" : "var(--accent)";
+        html += `<div class="cal-entry">
+          <div class="bar" style="background:${col}"></div>
+          <div class="info">
+            <div class="nm" style="color:${col}">${escapeHtml(s.name)}</div>
+            <div class="mt">${fmtDur(s.dur)} · 평균 ${s.avgP}W · 최대 ${s.maxP}W${s.avgC ? " · 케이던스 " + s.avgC + "rpm" : ""}${s.avgHr ? " · 심박 " + s.avgHr + "/" + s.maxHr + "bpm" : ""}</div>
+          </div>
+          <div class="cal-btns">
+            <button class="btn-green" data-tcx="${s.id}">.TCX 저장</button>
+            <button class="btn-danger cal-del" data-del="${s.id}" aria-label="이 기록 삭제">🗑</button>
+          </div>
+        </div>`;
+      }
+      det.innerHTML = html;
+      det.querySelectorAll("button[data-tcx]").forEach(btn => btn.addEventListener("click", () => {
+        const rec = sessions.find(s => s.id === btn.dataset.tcx);
+        if (rec) exportRecord(rec);
+      }));
+      det.querySelectorAll("button[data-del]").forEach(btn => btn.addEventListener("click", () => {
+        const rec = sessions.find(s => s.id === btn.dataset.del);
+        if (!rec) return;
+        if (!confirm(`이 기록을 삭제할까요?\n${rec.name} · ${fmtDur(rec.dur)}`)) return;
+        sessions = sessions.filter(s => s.id !== rec.id);
+        try { localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions)); } catch (_) {}
+        renderCalendar();
+      }));
+    }
+    $("calPrev").addEventListener("click", () => {
+      calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() - 1, 1);
+      renderCalendar();
+    });
+    $("calNext").addEventListener("click", () => {
+      calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + 1, 1);
+      renderCalendar();
+    });
+    $("calToday").addEventListener("click", () => {
+      const t = new Date();
+      calCursor = new Date(t.getFullYear(), t.getMonth(), 1);
+      calSel = dateKey(t);
+      renderCalendar();
+    });
+    let curTab = "erg", lastWide = null;
+    function isWide() { return window.matchMedia("(min-width: 900px)").matches; }
+    function showTab(which) {
+      const wide = isWide();
+      if (wide && which === "calendar") which = "erg";
+      curTab = which;
+      $("ergCard").style.display = which === "erg" ? "block" : "none";
+      $("woCard").style.display = which === "workout" ? "block" : "none";
+      $("tabErg").className = which === "erg" ? "btn-active" : "btn-outline";
+      $("tabWorkout").className = which === "workout" ? "btn-active" : "btn-outline";
+      $("tabCalendar").className = which === "calendar" ? "btn-active" : "btn-outline";
+      $("calCard").style.display = (wide || which === "calendar") ? "block" : "none";
+      if (which === "calendar" || wide) renderCalendar();
+      syncChartHeight();
+    }
+    function syncChartHeight() {
+      const cc = $("chartCard");
+      if (!isWide()) { cc.style.height = ""; return; }
+      const mode = curTab === "workout" ? $("woCard") : $("ergCard");
+      const lay = document.querySelector(".layout");
+      const gap = parseFloat(getComputedStyle(lay).rowGap) || 14;
+      const h = $("liveCard").offsetHeight + $("modeTabs").offsetHeight + mode.offsetHeight + gap * 2;
+      cc.style.height = h + "px";
+    }
+    function onLayoutResize() {
+      const w = isWide();
+      if (w !== lastWide) {
+        lastWide = w;
+        const lib = $("woLib");
+        if (lib) lib.open = !w;
+      }
+      showTab(curTab);
+      drawChart();
+    }
+    window.addEventListener("resize", onLayoutResize);
+    renderCalendar();
+    lastWide = isWide();
+    if ($("woLib")) $("woLib").open = !lastWide;
+    showTab("erg");
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => syncChartHeight());
+      ["liveCard", "modeTabs", "ergCard", "woCard"].forEach(id => ro.observe($(id)));
+    }
+
+    // Bind UI
+    $("btnConnect").addEventListener("click", connect);
+    $("btnDisconnect").addEventListener("click", () => device && device.gatt.connected && device.gatt.disconnect());
+    $("tabErg").addEventListener("click", () => showTab("erg"));
+    $("tabWorkout").addEventListener("click", () => showTab("workout"));
+    $("tabCalendar").addEventListener("click", () => showTab("calendar"));
+    $("btnHr").addEventListener("click", toggleHr);
+    $("targetSlider").addEventListener("input", (e) => setTargetW(Number(e.target.value)));
+    $("btnErgToggle").addEventListener("click", () => (ergActive ? stopErg() : startErg()));
+    document.querySelectorAll("[data-delta]").forEach(b => b.addEventListener("click", () => setTargetW(targetW + Number(b.dataset.delta))));
+    document.querySelectorAll("[data-set]").forEach(b => b.addEventListener("click", () => setTargetW(Number(b.dataset.set))));
+    $("ftpInput").addEventListener("change", e => setFtp(e.target.value));
+    $("ftpMinus").addEventListener("click", () => setFtp(ftp - 5));
+    $("ftpPlus").addEventListener("click", () => setFtp(ftp + 5));
+    $("woInput").addEventListener("input", () => { selectedWoId = null; renderLibrary(); renderDetail(); });
+    $("btnWoStart").addEventListener("click", startWorkout);
+    $("btnWoStop").addEventListener("click", () => stopWorkout(false));
+    $("rampClose").addEventListener("click", () => { $("rampModal").style.display = "none"; });
+    $("rampApply").addEventListener("click", () => {
+      if (rampEst) setFtp(rampEst);
+      $("rampModal").style.display = "none";
+      log(`FTP를 ${rampEst}W로 적용했어요.`);
+    });
+    $("btnExportTcx").addEventListener("click", exportTCX);
+    $("btnExportTcx2").addEventListener("click", exportTCX);
+    $("btnClearLog").addEventListener("click", () => { logEl.textContent = "로그 지움."; });
+    $("btnCopyLog").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(logEl.textContent); log("로그 복사 완료!"); }
+      catch (_) { log("길게 눌러 복사하세요."); }
+    });
+
+    // PWA: service worker (offline cache) + persistent storage
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./pwa-sw-v19.js").catch((e) => log("오프라인 캐시 준비 실패: " + e.message));
+      });
+    }
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+  </script>
+</body>
+</html>
