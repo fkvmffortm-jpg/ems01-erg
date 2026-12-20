@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>EMS01 ERG Trainer v2</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #1b2742;
+      --line: #283655;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      line-height: 1.4;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px; }
+    .brand { display: flex; flex-direction: column; }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .dot { width: 8px; height: 8px; border-radius: 99px; background: #475569; }
+    .dot.ok { background: var(--accent-2); box-shadow: 0 0 8px rgba(34,197,94,.7); }
+    .dot.busy { background: var(--warn); }
+
+    button {
+      font: inherit; font-weight: 700; border: 0; border-radius: 12px; cursor: pointer;
+      min-height: 44px; padding: 0 14px; color: var(--text); background: var(--card-2);
+      transition: transform .08s ease, opacity .15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #062133; }
+    .btn-green { background: var(--accent-2); color: #052e16; }
+    .btn-warn { background: #3b2a10; color: #fde68a; border: 1px solid #92400e; }
+    .btn-danger { background: #3b1d24; color: #fecaca; border: 1px solid #7f1d1d; }
+    .btn-outline { background: transparent; border: 1px solid var(--line); color: var(--text); }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+    .card-title { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; font-size: 14px; font-weight: 700; color: var(--muted); gap: 8px; }
+
+    .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 560px) { .metrics { grid-template-columns: repeat(4, 1fr); } }
+    .metric { background: var(--card-2); border-radius: 14px; padding: 14px 12px; text-align: center; }
+    .metric .label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .metric .value { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; margin-top: 2px; }
+    .metric .unit { font-size: 12px; color: var(--muted); margin-left: 2px; font-weight: 600; }
+    .metric.power .value { color: var(--accent); }
+
+    .erg-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .erg-big { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-2); }
+    .erg-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .preset-row button { flex: 1; min-width: 60px; min-height: 40px; font-size: 13px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent-2); height: 28px; }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row > * { flex: 1; }
+    .row > .shrink { flex: 0 0 auto; }
+
+    textarea {
+      width: 100%; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px;
+      color: var(--text); padding: 10px 12px; font: 14px ui-monospace, SFMono-Regular, Menlo, monospace;
+      min-height: 92px; resize: vertical;
+    }
+
+    .wo-status { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .wo-box { background: var(--card-2); border-radius: 12px; padding: 10px 12px; }
+    .wo-box .k { font-size: 12px; color: var(--muted); }
+    .wo-box .v { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .progress { height: 8px; background: var(--card-2); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .progress > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .3s linear; }
+
+    .banner {
+      background: #2b2110; border: 1px solid #92400e; color: #fde68a;
+      border-radius: 12px; padding: 10px 12px; font-size: 13px; display: none;
+    }
+    .banner.show { display: block; }
+
+    .raw-grid {
+      display: grid; grid-template-columns: 1fr; gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      background: #070c17; border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+    }
+    .raw-line { display: flex; gap: 8px; justify-content: space-between; word-break: break-all; }
+    .raw-k { color: var(--accent); flex: 0 0 92px; }
+    .raw-v { color: #e2e8f0; flex: 1; text-align: right; }
+
+    .log {
+      background: #070c17; border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      color: #cbd5e1; max-height: 220px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;
+    }
+    .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>EMS01 ERG Trainer <span style="font-size:12px; color:var(--accent)">v2</span></h1>
+        <div class="status">
+          <span class="dot" id="connDot"></span>
+          <span id="connText">연결 안 됨</span>
+        </div>
+      </div>
+      <div class="row shrink" style="flex:0 0 auto">
+        <button id="btnConnect" class="btn-primary">바이크 연결</button>
+        <button id="btnDisconnect" class="btn-danger" style="display:none">해제</button>
+      </div>
+    </header>
+
+    <div id="btWarn" class="banner"></div>
+
+    <section class="card">
+      <div class="card-title">
+        <span>실시간 라이딩 데이터</span>
+        <span id="dataSource">대기 중</span>
+      </div>
+      <div class="metrics">
+        <div class="metric power">
+          <div class="label">파워</div>
+          <div class="value"><span id="mPower">0</span><span class="unit">W</span></div>
+        </div>
+        <div class="metric">
+          <div class="label">케이던스</div>
+          <div class="value"><span id="mCadence">0</span><span class="unit">rpm</span></div>
+        </div>
+        <div class="metric">
+          <div class="label">속도</div>
+          <div class="value"><span id="mSpeed">0.0</span><span class="unit">km/h</span></div>
+        </div>
+        <div class="metric">
+          <div class="label">경과 / 기록</div>
+          <div class="value" style="font-size:24px"><span id="mTime">00:00</span></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px; font-size:13px; color:var(--muted)">
+        <span>거리: <strong id="mDist" style="color:var(--text)">0.00 km</strong></span>
+        <span style="text-align:center">평균 파워: <strong id="mAvgP" style="color:var(--text)">0 W</strong></span>
+        <span style="text-align:right">지원 범위: <strong id="mRange" style="color:var(--text)">-</strong></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>ERG 목표 와트 제어 (FTMS 0x2AD9)</span>
+        <span id="ctrlState">제어권 없음</span>
+      </div>
+      <div class="erg-top">
+        <div>
+          <div style="font-size:12px; color:var(--muted)">목표 파워</div>
+          <div class="erg-big"><span id="targetWLabel">120</span><span style="font-size:18px; color:var(--muted)"> W</span></div>
+        </div>
+        <button id="btnApplyW" class="btn-green shrink" disabled>ERG 적용</button>
+      </div>
+      <input id="targetSlider" type="range" min="30" max="400" step="5" value="120" />
+      <div class="erg-controls">
+        <button data-delta="-25">-25W</button>
+        <button data-delta="-5">-5W</button>
+        <button data-delta="5">+5W</button>
+        <button data-delta="25">+25W</button>
+      </div>
+      <div class="preset-row">
+        <button data-set="80">80W</button>
+        <button data-set="120">120W</button>
+        <button data-set="150">150W</button>
+        <button data-set="180">180W</button>
+        <button data-set="220">220W</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnReqCtrl" class="btn-warn" disabled>제어권 요청 (0x00)</button>
+        <button id="btnStartBike" class="btn-outline" disabled>시작 (0x07)</button>
+        <button id="btnTestRes" class="btn-outline" disabled>저항 레벨 50 (0x04)</button>
+      </div>
+      <p class="hint">v2는 FTMS 응답(Indication 0x80)을 하나씩 기다린 뒤 다음 명령을 보냅니다.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>ERG 워크아웃 &amp; 기록 저장 (.TCX)</span>
+        <span id="recBadge">기록 대기</span>
+      </div>
+      <textarea id="woInput" aria-label="워크아웃 구간"># 한 줄에 "초,목표와트" 또는 "분m,목표와트"
+2m,100
+3m,150
+1m,100
+3m,180
+2m,90</textarea>
+      <div class="wo-status">
+        <div class="wo-box">
+          <div class="k">현재 구간</div>
+          <div class="v" id="woStep">- / -</div>
+        </div>
+        <div class="wo-box">
+          <div class="k">남은 시간</div>
+          <div class="v" id="woRemain">00:00</div>
+        </div>
+      </div>
+      <div class="progress"><div id="woBar"></div></div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnWoStart" class="btn-primary">워크아웃 시작</button>
+        <button id="btnWoStop" class="btn-outline" disabled>중지</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnRecToggle" class="btn-outline">자유 라이딩 기록 시작</button>
+        <button id="btnExportTcx" class="btn-green" disabled>.TCX 다운로드 (스트라바용)</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>진단용 원본 패킷 &amp; BLE 로그</span>
+        <div class="row shrink" style="flex:0 0 auto; gap:6px">
+          <button id="btnCopyLog" class="btn-primary" style="min-height:34px; padding:0 12px; font-size:12px">로그 복사</button>
+          <button id="btnClearLog" class="btn-outline" style="min-height:34px; padding:0 10px; font-size:12px">지우기</button>
+        </div>
+      </div>
+      <div class="raw-grid" style="margin-bottom:10px">
+        <div class="raw-line"><span class="raw-k">2ACC Feature</span><span class="raw-v" id="rawFeature">-</span></div>
+        <div class="raw-line"><span class="raw-k">2AD2 Bike</span><span class="raw-v" id="rawBike">-</span></div>
+        <div class="raw-line"><span class="raw-k">2A63 CPS</span><span class="raw-v" id="rawCps">-</span></div>
+        <div class="raw-line"><span class="raw-k">2ADA Status</span><span class="raw-v" id="rawStatus">-</span></div>
+        <div class="raw-line"><span class="raw-k">2AD6 ResRng</span><span class="raw-v" id="rawResRange">-</span></div>
+      </div>
+      <div id="logBox" class="log">EMS01 ERG Trainer v2 준비됨. Chrome에서 '바이크 연결'을 눌러 EMS01을 선택하세요.</div>
+    </section>
+  </div>
+
+  <script>
+    const UUID = {
+      FTMS: 0x1826,
+      CPS: 0x1818,
+      FTMS_FEATURE: 0x2ACC,
+      INDOOR_BIKE_DATA: 0x2AD2,
+      RES_RANGE: 0x2AD6,
+      POWER_RANGE: 0x2AD8,
+      FTMS_STATUS: 0x2ADA,
+      FTMS_CONTROL_POINT: 0x2AD9,
+      CP_MEASUREMENT: 0x2A63,
+    };
+
+    const FTMS_RESULT = {
+      0x01: "성공",
+      0x02: "지원 안 함(0x02)",
+      0x03: "잘못된 값(0x03)",
+      0x04: "실행 실패(0x04)",
+      0x05: "제어권 없음(0x05)",
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const logEl = $("logBox");
+    function toHex(dv) {
+      const a = [];
+      for (let i = 0; i < dv.byteLength; i++) a.push(dv.getUint8(i).toString(16).padStart(2, "0"));
+      return a.join(" ");
+    }
+    function log(msg) {
+      const t = new Date().toTimeString().slice(0, 8);
+      logEl.textContent += `\n[${t}] ${msg}`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    // State
+    let device = null, server = null, ctrlChar = null;
+    let hasControl = false;
+    let targetW = 120;
+    let powerRange = { min: 0, max: 500, step: 1 };
+    let live = { power: 0, cadence: 0, speed: 0, distM: 0 };
+    let lastFtmsCadenceAt = 0;
+    let lastFtmsSpeedAt = 0;
+    let lastFtmsPowerAt = 0;
+    let prevCrank = null; // { revs, time }
+
+    // Sequential FTMS command queue waiting for Indication 0x80
+    let cmdQueue = Promise.resolve();
+    let pendingResolver = null;
+
+    // Recording & Workout
+    let recording = false, recStart = null, recSamples = [], recTimer = null;
+    let woSteps = [], woIdx = -1, woStepLeft = 0, woTotalSec = 0, woElapsedSec = 0, woTimer = null;
+
+    if (!navigator.bluetooth) {
+      const warn = $("btWarn");
+      warn.classList.add("show");
+      warn.textContent = "이 브라우저는 Web Bluetooth가 꺼져 있어요. 안드로이드 Chrome으로 열어 주세요 (Brave는 기본 차단).";
+      $("btnConnect").disabled = true;
+    }
+
+    function setConnUI(state, label) {
+      $("connDot").className = "dot" + (state === "ok" ? " ok" : state === "busy" ? " busy" : "");
+      $("connText").textContent = label;
+      const connected = state === "ok";
+      $("btnConnect").style.display = connected ? "none" : "inline-flex";
+      $("btnDisconnect").style.display = connected ? "inline-flex" : "none";
+      $("btnApplyW").disabled = !connected;
+      $("btnReqCtrl").disabled = !connected;
+      $("btnStartBike").disabled = !connected;
+      $("btnTestRes").disabled = !connected;
+      if (!connected) {
+        hasControl = false;
+        $("ctrlState").textContent = "제어권 없음";
+      }
+    }
+
+    function sendCtrlQueued(bytes, label) {
+      cmdQueue = cmdQueue.then(async () => {
+        if (!ctrlChar) {
+          log(`제어 실패 (${label}): Control Point 없음`);
+          return null;
+        }
+        const arr = new Uint8Array(bytes);
+        const respPromise = new Promise((resolve) => {
+          pendingResolver = resolve;
+          setTimeout(() => {
+            if (pendingResolver === resolve) {
+              pendingResolver = null;
+              resolve({ timeout: true });
+            }
+          }, 2500);
+        });
+        try {
+          log(`TX ${label}: [${Array.from(arr).map(b => "0x" + b.toString(16).padStart(2, "0")).join(" ")}]`);
+          if (ctrlChar.writeValueWithResponse) {
+            await ctrlChar.writeValueWithResponse(arr);
+          } else {
+            await ctrlChar.writeValue(arr);
+          }
+          const res = await respPromise;
+          if (res && res.timeout) log(`RX 대기 시간 초과 (${label})`);
+          return res;
+        } catch (e) {
+          pendingResolver = null;
+          log(`TX 오류 (${label}): ${e.message}`);
+          return null;
+        }
+      });
+      return cmdQueue;
+    }
+
+    function setTargetW(w, send = false) {
+      const clamped = Math.max(powerRange.min || 30, Math.min(powerRange.max || 600, Math.round(w)));
+      targetW = clamped;
+      $("targetWLabel").textContent = clamped;
+      $("targetSlider").value = clamped;
+      if (send && ctrlChar) {
+        sendTargetPower(clamped);
+      }
+    }
+
+    async function sendTargetPower(watts) {
+      if (!hasControl) {
+        await sendCtrlQueued([0x00], "RequestControl");
+        await sendCtrlQueued([0x07], "StartOrResume");
+      }
+      const buf = new ArrayBuffer(3);
+      const dv = new DataView(buf);
+      dv.setUint8(0, 0x05);
+      dv.setInt16(1, Math.round(watts), true);
+      await sendCtrlQueued(new Uint8Array(buf), `TargetPower(${Math.round(watts)}W)`);
+    }
+
+    function sendTargetResistance(level) {
+      // FTMS 0x04: sint16 with 0.1 resolution (or raw depending on bike)
+      const buf = new ArrayBuffer(2);
+      const dv = new DataView(buf);
+      dv.setUint8(0, 0x04);
+      dv.setUint8(1, Math.round(level));
+      sendCtrlQueued(new Uint8Array(buf), `TargetResistance(${level})`);
+    }
+
+    function parseIndoorBikeData(dv) {
+      $("rawBike").textContent = toHex(dv);
+      if (dv.byteLength < 2) return;
+      const flags = dv.getUint16(0, true);
+      let idx = 2;
+
+      if ((flags & (1 << 0)) === 0) {
+        if (idx + 2 <= dv.byteLength) {
+          live.speed = dv.getUint16(idx, true) / 100;
+          lastFtmsSpeedAt = Date.now();
+          idx += 2;
+        }
+      }
+      if (flags & (1 << 1)) idx += 2; // Avg Speed
+      if (flags & (1 << 2)) {
+        if (idx + 2 <= dv.byteLength) {
+          live.cadence = Math.round(dv.getUint16(idx, true) / 2);
+          lastFtmsCadenceAt = Date.now();
+          idx += 2;
+        }
+      }
+      if (flags & (1 << 3)) idx += 2; // Avg Cadence
+      if (flags & (1 << 4)) {
+        if (idx + 3 <= dv.byteLength) {
+          live.distM = dv.getUint8(idx) | (dv.getUint8(idx + 1) << 8) | (dv.getUint8(idx + 2) << 16);
+          idx += 3;
+        }
+      }
+      if (flags & (1 << 5)) idx += 2; // Resistance
+      if (flags & (1 << 6)) {
+        if (idx + 2 <= dv.byteLength) {
+          live.power = dv.getInt16(idx, true);
+          lastFtmsPowerAt = Date.now();
+          idx += 2;
+        }
+      }
+      $("dataSource").textContent = `FTMS f=0x${flags.toString(16).padStart(4, "0")}`;
+      renderLive();
+    }
+
+    function parseCyclingPower(dv) {
+      $("rawCps").textContent = toHex(dv);
+      if (dv.byteLength < 4) return;
+      const flags = dv.getUint16(0, true);
+      let idx = 2;
+      const watts = dv.getInt16(idx, true);
+      idx += 2;
+
+      if (Date.now() - lastFtmsPowerAt > 1500) {
+        live.power = watts;
+      }
+      if (flags & (1 << 0)) idx += 1; // Pedal power balance
+      if (flags & (1 << 2)) idx += 2; // Accumulated torque
+      if (flags & (1 << 4)) idx += 6; // Wheel revolution data
+      if (flags & (1 << 5) && idx + 4 <= dv.byteLength) {
+        // Crank revolution data -> calculate cadence!
+        const revs = dv.getUint16(idx, true);
+        const time = dv.getUint16(idx + 2, true); // 1/1024 sec
+        if (prevCrank) {
+          let dRevs = (revs - prevCrank.revs) & 0xffff;
+          let dTime = (time - prevCrank.time) & 0xffff;
+          if (dTime > 0 && dRevs >= 0 && dRevs < 20) {
+            const rpm = Math.round((dRevs / (dTime / 1024)) * 60);
+            if (Date.now() - lastFtmsCadenceAt > 1500) live.cadence = rpm;
+          }
+        }
+        prevCrank = { revs, time };
+      }
+      renderLive();
+    }
+
+    function renderLive() {
+      $("mPower").textContent = Math.max(0, live.power);
+      $("mCadence").textContent = live.cadence;
+      $("mSpeed").textContent = live.speed.toFixed(1);
+      $("mDist").textContent = (live.distM / 1000).toFixed(2) + " km";
+    }
+
+    async function connect() {
+      try {
+        setConnUI("busy", "기기 검색 중...");
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [UUID.FTMS] }, { namePrefix: "EMS" }],
+          optionalServices: [UUID.FTMS, UUID.CPS],
+        });
+        device.addEventListener("gattserverdisconnected", () => {
+          log("바이크 연결 해제됨");
+          setConnUI("off", "연결 해제됨");
+        });
+
+        log(`선택된 기기: ${device.name || "(이름 없음)"}`);
+        setConnUI("busy", "연결 중...");
+        server = await device.gatt.connect();
+
+        const ftms = await server.getPrimaryService(UUID.FTMS);
+        log("FTMS(0x1826) 연결 완료");
+
+        // Read FTMS Feature
+        try {
+          const fChar = await ftms.getCharacteristic(UUID.FTMS_FEATURE);
+          const fv = await fChar.readValue();
+          $("rawFeature").textContent = toHex(fv);
+          log(`Feature(0x2ACC): ${toHex(fv)}`);
+        } catch (e) { log("Feature 읽기 실패: " + e.message); }
+
+        // Read Supported Power Range
+        try {
+          const rChar = await ftms.getCharacteristic(UUID.POWER_RANGE);
+          const rv = await rChar.readValue();
+          const min = rv.getInt16(0, true), max = rv.getInt16(2, true), step = rv.getUint16(4, true);
+          powerRange = { min, max, step };
+          $("targetSlider").min = Math.max(20, min);
+          $("targetSlider").max = Math.min(800, max);
+          $("mRange").textContent = `${min}~${max}W (${step}W)`;
+          log(`PowerRange(0x2AD8): ${min}~${max}W step=${step}W`);
+        } catch (e) { log("PowerRange 읽기 실패: " + e.message); }
+
+        // Read Supported Resistance Range
+        try {
+          const resChar = await ftms.getCharacteristic(UUID.RES_RANGE);
+          const rv = await resChar.readValue();
+          $("rawResRange").textContent = toHex(rv);
+          log(`ResistanceRange(0x2AD6): ${toHex(rv)}`);
+        } catch (_) {}
+
+        // FTMS Status
+        try {
+          const sChar = await ftms.getCharacteristic(UUID.FTMS_STATUS);
+          await sChar.startNotifications();
+          sChar.addEventListener("characteristicvaluechanged", (ev) => {
+            $("rawStatus").textContent = toHex(ev.target.value);
+            log(`STATUS(0x2ADA): ${toHex(ev.target.value)}`);
+          });
+        } catch (_) {}
+
+        // Indoor Bike Data
+        const bikeChar = await ftms.getCharacteristic(UUID.INDOOR_BIKE_DATA);
+        await bikeChar.startNotifications();
+        bikeChar.addEventListener("characteristicvaluechanged", (ev) => parseIndoorBikeData(ev.target.value));
+        log("IndoorBikeData(0x2AD2) 수신 시작");
+
+        // Control Point (Indicate MUST be started before writing!)
+        try {
+          ctrlChar = await ftms.getCharacteristic(UUID.FTMS_CONTROL_POINT);
+          await ctrlChar.startNotifications();
+          ctrlChar.addEventListener("characteristicvaluechanged", (ev) => {
+            const dv = ev.target.value;
+            log(`RX 2AD9: ${toHex(dv)}`);
+            if (dv.byteLength >= 3 && dv.getUint8(0) === 0x80) {
+              const reqOp = dv.getUint8(1);
+              const result = dv.getUint8(2);
+              const label = FTMS_RESULT[result] || `코드 0x${result.toString(16)}`;
+              if (reqOp === 0x00 && result === 0x01) {
+                hasControl = true;
+                $("ctrlState").textContent = "제어권 확보";
+              }
+              log(`→ 응답 op=0x${reqOp.toString(16).padStart(2, "0")}: ${label}`);
+              if (pendingResolver) {
+                const r = pendingResolver;
+                pendingResolver = null;
+                r({ reqOp, result });
+              }
+            }
+          });
+          log("ControlPoint(0x2AD9) Indication 구독 완료");
+          // Sequential handshake
+          await sendCtrlQueued([0x00], "RequestControl");
+          await sendCtrlQueued([0x07], "StartOrResume");
+        } catch (e) { log("ControlPoint 설정 오류: " + e.message); }
+
+        // CPS
+        try {
+          const cps = await server.getPrimaryService(UUID.CPS);
+          const cpChar = await cps.getCharacteristic(UUID.CP_MEASUREMENT);
+          await cpChar.startNotifications();
+          cpChar.addEventListener("characteristicvaluechanged", (ev) => parseCyclingPower(ev.target.value));
+          log("CPS(0x2A63) 수신 시작");
+        } catch (_) {}
+
+        setConnUI("ok", `${device.name || "EMS01"} 연결됨`);
+      } catch (e) {
+        log("연결 실패: " + e.message);
+        setConnUI("off", "연결 실패");
+      }
+    }
+
+    function disconnect() {
+      if (device && device.gatt.connected) device.gatt.disconnect();
+    }
+
+    // Recording & TCX
+    function startRecording() {
+      recording = true;
+      recStart = new Date();
+      recSamples = [];
+      $("recBadge").textContent = "기록 중";
+      $("btnRecToggle").textContent = "기록 중지";
+      $("btnExportTcx").disabled = true;
+      let sec = 0;
+      recTimer = setInterval(() => {
+        sec++;
+        $("mTime").textContent = fmtTime(sec);
+        recSamples.push({ t: new Date(), power: Math.max(0, live.power), cadence: Math.max(0, live.cadence), speedMs: Math.max(0, live.speed / 3.6), distM: live.distM });
+        const sum = recSamples.reduce((a, b) => a + b.power, 0);
+        $("mAvgP").textContent = `${Math.round(sum / recSamples.length)} W`;
+      }, 1000);
+      log("라이딩 기록 시작");
+    }
+    function stopRecording() {
+      recording = false; clearInterval(recTimer); recTimer = null;
+      $("recBadge").textContent = `기록 완료 (${recSamples.length}초)`;
+      $("btnRecToggle").textContent = "자유 라이딩 기록 시작";
+      $("btnExportTcx").disabled = recSamples.length === 0;
+    }
+    function exportTCX() {
+      if (!recSamples.length) return;
+      const startIso = recStart.toISOString(), totalSec = recSamples.length;
+      const totalDist = recSamples[recSamples.length - 1].distM || 0;
+      const avgP = recSamples.reduce((a, b) => a + b.power, 0) / totalSec;
+      const estKcal = Math.round(avgP * totalSec / 1000);
+      const tps = recSamples.map((s) => `
+          <Trackpoint><Time>${s.t.toISOString()}</Time><DistanceMeters>${s.distM.toFixed(1)}</DistanceMeters><Cadence>${s.cadence}</Cadence>
+          <Extensions><ns3:TPX><ns3:Speed>${s.speedMs.toFixed(2)}</ns3:Speed><ns3:Watts>${s.power}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join("");
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
+<Activities><Activity Sport="Biking"><Id>${startIso}</Id><Lap StartTime="${startIso}"><TotalTimeSeconds>${totalSec}</TotalTimeSeconds><DistanceMeters>${totalDist.toFixed(1)}</DistanceMeters><Calories>${estKcal}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${tps}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`;
+      const blob = new Blob([xml], { type: "application/vnd.garmin.tcx+xml" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `EMS01_ERG_${startIso.slice(0,16).replace("T","_").replace(":","")}.tcx`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
+    // Workout
+    function parseWorkout(text) {
+      const steps = [];
+      for (const raw of text.split(/\n+/)) {
+        const line = raw.trim();
+        if (!line || line.startsWith("#")) continue;
+        const [dStr, wStr] = line.split(",").map(s => (s || "").trim());
+        if (!dStr || !wStr) continue;
+        let sec = dStr.endsWith("m") ? Math.round(parseFloat(dStr) * 60) : Math.round(parseFloat(dStr));
+        const watts = Math.round(parseFloat(wStr));
+        if (sec > 0 && watts >= 0) steps.push({ sec, watts });
+      }
+      return steps;
+    }
+    function startWorkout() {
+      woSteps = parseWorkout($("woInput").value);
+      if (!woSteps.length) return log("워크아웃 형식 오류: 예) 2m,120");
+      woTotalSec = woSteps.reduce((a, b) => a + b.sec, 0);
+      woElapsedSec = 0; woIdx = 0; woStepLeft = woSteps[0].sec;
+      $("btnWoStart").disabled = true; $("btnWoStop").disabled = false;
+      if (!recording) startRecording();
+      setTargetW(woSteps[0].watts, true);
+      updateWorkoutUI();
+      woTimer = setInterval(() => {
+        woElapsedSec++; woStepLeft--;
+        if (woStepLeft <= 0) {
+          woIdx++;
+          if (woIdx >= woSteps.length) return stopWorkout(true);
+          woStepLeft = woSteps[woIdx].sec;
+          setTargetW(woSteps[woIdx].watts, true);
+        }
+        updateWorkoutUI();
+      }, 1000);
+    }
+    function stopWorkout(finished = false) {
+      clearInterval(woTimer); woTimer = null;
+      $("btnWoStart").disabled = false; $("btnWoStop").disabled = true;
+      if (finished) { $("woStep").textContent = "완료!"; $("woRemain").textContent = "00:00"; $("woBar").style.width = "100%"; }
+      if (recording) stopRecording();
+    }
+    function updateWorkoutUI() {
+      $("woStep").textContent = `${woIdx + 1} / ${woSteps.length} (${woSteps[woIdx].watts}W)`;
+      $("woRemain").textContent = fmtTime(woStepLeft);
+      $("woBar").style.width = `${Math.min(100, (woElapsedSec / woTotalSec) * 100)}%`;
+    }
+
+    // Events
+    $("btnConnect").addEventListener("click", connect);
+    $("btnDisconnect").addEventListener("click", disconnect);
+    $("targetSlider").addEventListener("input", (e) => setTargetW(Number(e.target.value), false));
+    $("btnApplyW").addEventListener("click", () => setTargetW(Number($("targetSlider").value), true));
+    $("btnReqCtrl").addEventListener("click", () => sendCtrlQueued([0x00], "RequestControl"));
+    $("btnStartBike").addEventListener("click", () => sendCtrlQueued([0x07], "StartOrResume"));
+    $("btnTestRes").addEventListener("click", () => sendTargetResistance(50));
+    document.querySelectorAll("[data-delta]").forEach((b) => b.addEventListener("click", () => setTargetW(targetW + Number(b.dataset.delta), !!ctrlChar)));
+    document.querySelectorAll("[data-set]").forEach((b) => b.addEventListener("click", () => setTargetW(Number(b.dataset.set), !!ctrlChar)));
+    $("btnWoStart").addEventListener("click", startWorkout);
+    $("btnWoStop").addEventListener("click", () => stopWorkout(false));
+    $("btnRecToggle").addEventListener("click", () => (recording ? stopRecording() : startRecording()));
+    $("btnExportTcx").addEventListener("click", exportTCX);
+    $("btnClearLog").addEventListener("click", () => { logEl.textContent = "로그 지움."; });
+    $("btnCopyLog").addEventListener("click", async () => {
+      const txt = [
+        `Feature: ${$("rawFeature").textContent}`,
+        `Bike(2AD2): ${$("rawBike").textContent}`,
+        `CPS(2A63): ${$("rawCps").textContent}`,
+        `Status(2ADA): ${$("rawStatus").textContent}`,
+        `ResRange(2AD6): ${$("rawResRange").textContent}`,
+        `--- LOG ---`,
+        logEl.textContent,
+      ].join("\n");
+      try {
+        await navigator.clipboard.writeText(txt);
+        log("로그 복사 완료! 피클 채팅에 붙여넣기 하세요.");
+      } catch (_) {
+        log("자동 복사 실패 — 위 박스 내용을 길게 눌러 복사하세요.");
+      }
+    });
+  </script>
+</body>
+</html>
