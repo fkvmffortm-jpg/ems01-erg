@@ -1,0 +1,26 @@
+{
+  "name": "EMS01 ERG Trainer",
+  "short_name": "EMS01 ERG",
+  "start_url": "./index-22.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./pickle-1797788132670.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./pickle-1797788132670.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./pickle-1797788132670.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
